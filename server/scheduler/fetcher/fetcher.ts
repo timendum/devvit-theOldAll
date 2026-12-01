@@ -93,6 +93,8 @@ export async function runFetch(options: FetchRunOptions = {}): Promise<FetchRunS
     await syncWithSources(redis);
     const settings = await loadSettings();
     const inFlight = new Set<Promise<void>>();
+    // Each subreddit gets at most one Unit_Of_Work (one getTop) per scheduled run.
+    const attempted = new Set<string>();
 
     const startUnit = (name: string): void => {
       const task: Promise<void> = (async () => {
@@ -105,6 +107,7 @@ export async function runFetch(options: FetchRunOptions = {}): Promise<FetchRunS
             MAX_UOW_DURATION_CAP_MS,
           );
           if (result.outcome === "failed") {
+            console.log("error", name, result.error);
             failed += 1;
             consecutiveFailures += 1;
             if (isRateLimitError(result.error)) concurrencyLimit = 1;
@@ -118,6 +121,7 @@ export async function runFetch(options: FetchRunOptions = {}): Promise<FetchRunS
             else processed += 1;
           }
         } catch (error) {
+          console.log("error", name, error);
           failed += 1;
           consecutiveFailures += 1;
           if (isRateLimitError(error)) concurrencyLimit = 1;
@@ -139,7 +143,7 @@ export async function runFetch(options: FetchRunOptions = {}): Promise<FetchRunS
         remaining <
         SAFETY_MARGIN_MS + Math.min(budget.maxObservedUowMs, MAX_UOW_DURATION_CAP_MS)
       ) {
-        skippedBudget = await redis.zCard(processingQueueKey());
+        skippedBudget = Math.max(0, (await redis.zCard(processingQueueKey())) - attempted.size);
         break;
       }
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -150,12 +154,13 @@ export async function runFetch(options: FetchRunOptions = {}): Promise<FetchRunS
         await Promise.race(inFlight);
         continue;
       }
-      const name = await claimNext(lockToken, CLAIM_TTL_MS, redis, now);
+      const name = await claimNext(lockToken, CLAIM_TTL_MS, redis, now, attempted);
       if (name === null) {
         if (inFlight.size === 0) break;
         await Promise.race(inFlight);
         continue;
       }
+      attempted.add(name);
       startUnit(name);
     }
 

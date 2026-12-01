@@ -46,7 +46,8 @@ export async function syncWithSources(redis: RedisPort = devvitRedis): Promise<v
 
 /**
  * Returns the lowest-scored queue member whose per-subreddit claim this call acquires
- * (the claim value is `ownerToken`), or `null` when none can be claimed. Reads pages of
+ * (the claim value is `ownerToken`), or `null` when none can be claimed. Members in
+ * `exclude` are skipped (used to fetch each subreddit at most once per run). Reads pages of
  * at most 1000 members in ascending score order. The caller releases the claim.
  */
 export async function claimNext(
@@ -54,10 +55,12 @@ export async function claimNext(
   ttlMs: number,
   redis: RedisPort = devvitRedis,
   now: Clock = Date.now,
+  exclude: ReadonlySet<string> = new Set(),
 ): Promise<string | null> {
   for (let start = 0; ; start += PAGE_SIZE) {
     const page = await redis.zRangeByRank(processingQueueKey(), start, start + PAGE_SIZE - 1);
     for (const { member } of page) {
+      if (exclude.has(member)) continue;
       const token = await acquireOwned(
         redis,
         subredditClaimKey(member),
