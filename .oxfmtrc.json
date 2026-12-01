@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "sortImports": {
+    "order": "asc",
+    "ignoreCase": true
+  },
+  "sortPackageJson": true,
+  "endOfLine": "lf",
+  "ignorePatterns": ["dist", "node_modules"]
+}

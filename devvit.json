@@ -1,0 +1,70 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "theoldallbot",
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "reddit": {
+      "enable": true,
+      "scope": "moderator"
+    },
+    "redis": true
+  },
+  "scheduler": {
+    "tasks": {
+      "fetch": {
+        "cron": "*/4 * * * *",
+        "endpoint": "/internal/scheduler/fetch"
+      },
+      "crosspost": {
+        "cron": "0 * * * *",
+        "endpoint": "/internal/scheduler/crosspost"
+      },
+      "report": {
+        "cron": "0 3 * * *",
+        "endpoint": "/internal/scheduler/report"
+      }
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Add or check source subreddit",
+        "description": "Adds a subreddit to the scanned list, or re-checks the eligibility of a disabled one.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/add-source"
+      }
+    ]
+  },
+  "forms": {
+    "addSource": "/internal/form/add-source"
+  },
+  "settings": {
+    "subreddit": {
+      "crosspostCount": {
+        "type": "number",
+        "label": "Crossposts per run (1 to 50)",
+        "helpText": "Number of top-ranked posts crossposted.",
+        "defaultValue": 20,
+        "validationEndpoint": "/internal/settings/validate/crosspost-count"
+      },
+      "postsPerSubreddit": {
+        "type": "number",
+        "label": "Posts fetched per source subreddit (1 to 100)",
+        "helpText": "Number of posts retrieved from each source subreddit per fetch.",
+        "defaultValue": 50,
+        "validationEndpoint": "/internal/settings/validate/posts-per-subreddit"
+      },
+      "retentionLimit": {
+        "type": "number",
+        "label": "Retention limit (100 to 5000)",
+        "helpText": "Maximum number of ranked posts kept.",
+        "defaultValue": 1000,
+        "validationEndpoint": "/internal/settings/validate/retention-limit"
+      }
+    }
+  }
+}
