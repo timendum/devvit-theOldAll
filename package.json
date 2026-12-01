@@ -1,5 +1,5 @@
 {
-  "name": "subreddit-crosspost-bot",
+  "name": "theoldallbot",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -28,7 +28,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.13.1",
+      "version": "^26.13.1",
       "onFail": "download"
     }
   },
