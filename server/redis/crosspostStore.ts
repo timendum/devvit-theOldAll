@@ -26,10 +26,9 @@ export async function claim(
 }
 
 /**
- * Writes the crosspost id without extending the expiry, then adds the post to the live set.
- * KEEPTTL is emulated by the port adapter (the installed types have no KEEPTTL).
- * When the key has no expiry (expired or never claimed), the full 90 days apply, so the
- * key can never outlive 90 days from this call.
+ * Writes the crosspost id with a fresh 90 day expiry, then adds the post to the live set.
+ * Not KEEPTTL: `expireTime` on the Devvit runtime does not return an absolute future timestamp,
+ * so re-deriving the expiry from it made the key expire immediately.
  */
 export async function setCrosspostId(
   postId: string,
@@ -38,17 +37,10 @@ export async function setCrosspostId(
   port: RedisPort = devvitRedis,
   now: () => number = Date.now,
 ): Promise<void> {
-  const key = crosspostKey(postId);
-  const remaining = await port.ttl(key);
-  if (remaining === null) {
-    const expiration = new Date(now() + DATA_RETENTION_SECONDS * 1000);
-    await port.set(key, crosspostId, { expiration });
-  } else {
-    await port.set(key, crosspostId, { keepTtl: true });
-  }
+  const expiration = new Date(now() + DATA_RETENTION_SECONDS * 1000);
+  await port.set(crosspostKey(postId), crosspostId, { expiration });
   await port.zAdd(crosspostLiveKey(), { member: postId, score: crosspostTime });
 }
-
 /** Deletes the key (any crosspost error releases the claim). */
 export async function release(postId: string, port: RedisPort = devvitRedis): Promise<void> {
   await port.del(crosspostKey(postId));
