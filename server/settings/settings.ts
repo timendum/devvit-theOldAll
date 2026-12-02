@@ -6,6 +6,7 @@ export type SettingName = keyof typeof SETTINGS_RANGES;
 
 export interface AppSettings {
   crosspostCount: number;
+  crosspostKeep: number;
   postsPerSubreddit: number;
   retentionLimit: number;
 }
@@ -35,13 +36,17 @@ const devvitReader: SettingsReader = (name) => settings.get<number>(name);
 
 /** Reads the Settings at call time so changes apply on the next run (Requirement 7.8). */
 export async function readSettings(read: SettingsReader = devvitReader): Promise<AppSettings> {
-  const [crosspostCount, postsPerSubreddit, retentionLimit] = await Promise.all([
+  const [crosspostCount, crosspostKeep, postsPerSubreddit, retentionLimit] = await Promise.all([
     read("crosspostCount"),
+    read("crosspostKeep"),
     read("postsPerSubreddit"),
     read("retentionLimit"),
   ]);
+  const count = clampSetting("crosspostCount", crosspostCount);
+  const keep = clampSetting("crosspostKeep", crosspostKeep);
   return {
-    crosspostCount: clampSetting("crosspostCount", crosspostCount),
+    crosspostCount: count,
+    crosspostKeep: keep === 0 ? 0 : Math.max(count, keep),
     postsPerSubreddit: clampSetting("postsPerSubreddit", postsPerSubreddit),
     retentionLimit: clampSetting("retentionLimit", retentionLimit),
   };

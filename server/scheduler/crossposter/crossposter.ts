@@ -27,7 +27,7 @@ function classifyCrosspostOutcome(
 export interface CrossposterDeps {
   redis: RedisPort;
   crosspost: (args: { postId: PostId; subredditName: string; title: string }) => Promise<string>;
-  runRemover: (crosspostCount: number) => Promise<RemoverSummary>;
+  runRemover: (crosspostCount: number, crosspostKeep: number) => Promise<RemoverSummary>;
   /** Epoch milliseconds. */
   now: () => number;
   log: (event: string, data: Record<string, unknown>) => void;
@@ -38,7 +38,7 @@ function defaultDeps(): CrossposterDeps {
   return {
     redis: devvitRedis,
     crosspost: crosspostTo,
-    runRemover: (count) => runRemover(count),
+    runRemover: (count, keep) => runRemover(count, keep),
     now: Date.now,
     log: (event, data) => console.log(event, JSON.stringify(data)),
     debug: (event, data) => console.debug(event, JSON.stringify(data)),
@@ -100,6 +100,7 @@ export async function selectEligible(
  */
 export async function run(
   crosspostCount: number,
+  crosspostKeep: number,
   hostCommunity: string,
   overrides: Partial<CrossposterDeps> = {},
 ): Promise<CrosspostRunSummary & Omit<RemoverSummary, "failed"> & { removalFailed: number }> {
@@ -183,7 +184,7 @@ export async function run(
 
   let removerSummary: RemoverSummary = { removed: 0, alreadyGone: 0, failed: 0 };
   try {
-    removerSummary = await deps.runRemover(crosspostCount);
+    removerSummary = await deps.runRemover(crosspostCount, crosspostKeep);
   } catch (error) {
     deps.log("remover_failed", { error: String(error) });
   }

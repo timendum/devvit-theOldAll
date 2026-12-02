@@ -5,6 +5,7 @@ import { validateSetting, type SettingName } from "./settings";
 
 const settingEndpoints: Record<string, SettingName> = {
   "crosspost-count": "crosspostCount",
+  "crosspost-keep": "crosspostKeep",
   "posts-per-subreddit": "postsPerSubreddit",
   "retention-limit": "retentionLimit",
 };

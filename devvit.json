@@ -32,7 +32,7 @@
     "items": [
       {
         "label": "Add or check source subreddit",
-        "description": "Adds a subreddit to the scanned list, or re-checks the eligibility of a disabled one.",
+        "description": "Add a source subreddit or re-check a disabled one.",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/add-source"
@@ -50,6 +50,13 @@
         "helpText": "Number of top-ranked posts crossposted.",
         "defaultValue": 20,
         "validationEndpoint": "/internal/settings/validate/crosspost-count"
+      },
+      "crosspostKeep": {
+        "type": "number",
+        "label": "Crossposts to keep (0 to 200)",
+        "helpText": "Older crossposts are removed. 0 disables removal.",
+        "defaultValue": 50,
+        "validationEndpoint": "/internal/settings/validate/crosspost-keep"
       },
       "postsPerSubreddit": {
         "type": "number",

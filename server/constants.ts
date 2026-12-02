@@ -15,12 +15,14 @@ export const WIKI_PAGE_SIZE_LIMIT_BYTES = 500000;
 
 export const SETTINGS_DEFAULTS = {
   crosspostCount: 20,
+  crosspostKeep: 50,
   postsPerSubreddit: 50,
   retentionLimit: 1000,
 } as const;
 
 export const SETTINGS_RANGES = {
   crosspostCount: { min: 1, max: 50 },
+  crosspostKeep: { min: 0, max: 200 },
   postsPerSubreddit: { min: 1, max: 100 },
   retentionLimit: { min: 100, max: 5000 },
 } as const;

@@ -16,8 +16,8 @@ export const scheduler = new Hono()
     return c.json(ok);
   })
   .post("/crosspost", async (c) => {
-    const { crosspostCount } = await readSettings();
-    await runCrosspost(crosspostCount, context.subredditName);
+    const { crosspostCount, crosspostKeep } = await readSettings();
+    await runCrosspost(crosspostCount, crosspostKeep, context.subredditName);
     return c.json(ok);
   })
   .post("/report", async (c) => {

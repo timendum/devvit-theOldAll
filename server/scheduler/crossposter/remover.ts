@@ -60,18 +60,20 @@ async function attemptRemoval(
 
 /**
  * Removes the crossposts of source posts that left the Retained_Window (the top
- * `2 * crosspostCount` of the Ranking_Index). Posts missing from the index count as outside.
- * Never deletes a Crosspost_Key; failed removals stay in the live set for the next run.
+ * `max(crosspostCount, crosspostKeep)` of the Ranking_Index). Posts missing from the index count as outside.
+ * `crosspostKeep` 0 disables the Remover. Never deletes a Crosspost_Key; failed removals stay in the live set for the next run.
  */
 export async function run(
   crosspostCount: number,
+  crosspostKeep: number,
   overrides: Partial<RemoverDeps> = {},
 ): Promise<RemoverSummary> {
+  const summary: RemoverSummary = { removed: 0, alreadyGone: 0, failed: 0 };
+  if (crosspostKeep <= 0) return summary;
   const deps = { ...defaultDeps(), ...overrides };
-  const window = await topN(deps.redis, 2 * crosspostCount);
+  const window = await topN(deps.redis, Math.max(crosspostCount, crosspostKeep));
   const retained = new Set(window.map((entry) => entry.member));
 
-  const summary: RemoverSummary = { removed: 0, alreadyGone: 0, failed: 0 };
   for (const entry of await deps.listLive()) {
     if (retained.has(entry.postId)) continue;
     const result = await attemptRemoval(deps, entry.crosspostId);
