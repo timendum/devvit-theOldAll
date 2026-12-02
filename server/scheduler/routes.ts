@@ -11,12 +11,7 @@ const ok = { status: "ok" } as const;
 /** Scheduler endpoints declared in devvit.json under `scheduler.tasks`. */
 export const scheduler = new Hono()
   .post("/fetch", async (c) => {
-    const summary = await runFetch({
-      loadSettings: async () => {
-        const { postsPerSubreddit, retentionLimit } = await readSettings();
-        return { postsPerSubreddit, retentionLimit };
-      },
-    });
+    const summary = await runFetch();
     console.log("fetch_task_done", JSON.stringify(summary));
     return c.json(ok);
   })

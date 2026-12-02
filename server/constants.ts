@@ -1,4 +1,3 @@
-export const CONCURRENCY_LIMIT = 2;
 export const RUN_BUDGET_MS = 180000;
 export const SAFETY_MARGIN_MS = 15000;
 export const MAX_UOW_DURATION_CAP_MS = 30000;

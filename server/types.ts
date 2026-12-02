@@ -19,13 +19,6 @@ export interface EligibilityResult {
   reasons: DisableReason[];
 }
 
-/** Mutable budget state shared by Units_Of_Work within one fetch run. */
-export interface RunBudgetState {
-  startedAtMs: number;
-  /** Longest observed Unit_Of_Work duration (ms), capped by MAX_UOW_DURATION_CAP_MS. */
-  maxObservedUowMs: number;
-}
-
 export type UnitOfWorkOutcome = "processed" | "disabled" | "skipped" | "failed";
 
 export interface UnitOfWorkResult {

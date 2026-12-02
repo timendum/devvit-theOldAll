@@ -1,8 +1,7 @@
 import { processingQueueKey, sourcesKey, subredditClaimKey } from "../../redis/keys";
-import { devvitRedis, type RedisPort } from "../../redis/port";
-import { acquireOwned, type Clock } from "../../redis/subredditClaim";
-import { parseSourceStatus } from "../../sourceStatus";
-import { DEFAULT_SOURCE_STATUS } from "../../sourceStatus";
+import { devvitRedis } from "../../redis/port";
+import { acquireOwned } from "../../redis/subredditClaim";
+import { DEFAULT_SOURCE_STATUS, parseSourceStatus } from "../../sourceStatus";
 
 const PAGE_SIZE = 1000;
 
@@ -11,7 +10,8 @@ const PAGE_SIZE = 1000;
  * Adds missing enabled names at score 0 (existing scores unchanged) and removes
  * queue members that are disabled or absent, re-checking each with hGet first.
  */
-export async function syncWithSources(redis: RedisPort = devvitRedis): Promise<void> {
+export async function syncWithSources(): Promise<void> {
+  const redis = devvitRedis;
   let cursor = 0;
   do {
     const page = await redis.hScan(sourcesKey(), cursor, PAGE_SIZE);
@@ -53,10 +53,9 @@ export async function syncWithSources(redis: RedisPort = devvitRedis): Promise<v
 export async function claimNext(
   ownerToken: string,
   ttlMs: number,
-  redis: RedisPort = devvitRedis,
-  now: Clock = Date.now,
-  exclude: ReadonlySet<string> = new Set(),
+  exclude: ReadonlySet<string>,
 ): Promise<string | null> {
+  const redis = devvitRedis;
   for (let start = 0; ; start += PAGE_SIZE) {
     const page = await redis.zRangeByRank(processingQueueKey(), start, start + PAGE_SIZE - 1);
     for (const { member } of page) {
@@ -65,7 +64,7 @@ export async function claimNext(
         redis,
         subredditClaimKey(member),
         ttlMs,
-        now,
+        Date.now,
         () => ownerToken,
       );
       if (token !== null) return member;
@@ -78,11 +77,8 @@ export async function claimNext(
  * Moves a processed (or failed) source to the back of the queue by setting its score.
  * Does nothing for a member that left the queue (for example a disabled source).
  */
-export async function markProcessed(
-  subreddit: string,
-  atEpochSeconds: number,
-  redis: RedisPort = devvitRedis,
-): Promise<void> {
+export async function markProcessed(subreddit: string, atEpochSeconds: number): Promise<void> {
+  const redis = devvitRedis;
   if ((await redis.zScore(processingQueueKey(), subreddit)) === undefined) return;
   await redis.zAdd(processingQueueKey(), { member: subreddit, score: atEpochSeconds });
 }
