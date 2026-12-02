@@ -13,6 +13,7 @@ Reddit Devvit app (r/theOldAll bot). Fetches posts from source subreddits, ranks
 - `scheduler/`: cron endpoints declared in `devvit.json`.
   - `fetcher/`: pulls posts per source (every 4 min), with a processing queue and unit of work.
   - `crossposter/`: crossposts top-ranked posts (hourly); `remover.ts` removes old ones.
+  - `postMonitor/`: half-hourly (minute 30) check of live crossposts' source posts; unrank and remove those removed/deleted.
   - `reporter/`: daily report (renders a table).
 - `menu/`, `form/`, `settings/`: moderator menu item, add-source form, and setting validation endpoints (`/internal/...`).
 - `redis/`: all Redis access behind `port.ts`. `keys.ts` holds key names. `fakeRedis.ts` is the in-memory test double.

@@ -38,8 +38,8 @@ function defaultDeps(): RemoverDeps {
  * Attempts one Crosspost_Removal and reports what happened. Every kind except `error` is done;
  * an `error` is retried next run.
  */
-async function attemptRemoval(
-  deps: RemoverDeps,
+export async function attemptRemoval(
+  deps: Pick<RemoverDeps, "getPostStatus" | "removePost">,
   crosspostId: string,
 ): Promise<
   | { kind: "removed" | "deleted" | "alreadyRemoved" | "notFound" }

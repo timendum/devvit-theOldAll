@@ -49,6 +49,12 @@ export interface RemoverSummary {
   failed: number;
 }
 
+export interface PostMonitorSummary {
+  checked: number;
+  invalid: number;
+  failed: number;
+}
+
 export interface ReportRow {
   name: string;
   status: SourceStatus;

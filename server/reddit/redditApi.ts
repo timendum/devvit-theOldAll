@@ -67,6 +67,14 @@ export function toPostStatus(post: Post): PostStatus {
   };
 }
 
+export type SourcePostState = Pick<TopPostFields, "removed" | "authorDeleted">;
+
+/** Looks up a source post with the same removed/author checks the Fetcher uses. Throws on not found. */
+export async function getSourcePostState(postId: PostId): Promise<SourcePostState> {
+  const { removed, authorDeleted } = toTopPostFields(await reddit.getPostById(postId));
+  return { removed, authorDeleted };
+}
+
 /** Top posts of today for a subreddit, at most `limit`. */
 export async function getTopPostsToday(
   subredditName: string,

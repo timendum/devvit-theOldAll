@@ -22,6 +22,10 @@
         "cron": "0 * * * *",
         "endpoint": "/internal/scheduler/crosspost"
       },
+      "postMonitor": {
+        "cron": "30 * * * *",
+        "endpoint": "/internal/scheduler/post-monitor"
+      },
       "report": {
         "cron": "0 3 * * *",
         "endpoint": "/internal/scheduler/report"
