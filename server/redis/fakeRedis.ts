@@ -11,7 +11,7 @@ import type {
 
 /**
  * In-memory `RedisPort` for tests. Supports NX, expiration with an injectable clock
- * (milliseconds), KEEPTTL, and watch/multi/exec that aborts when a watched key changed.
+ * (milliseconds), and watch/multi/exec that aborts when a watched key changed.
  */
 export interface FakeRedis extends RedisPort {
   /** Current time in ms from the injected clock. */
@@ -92,10 +92,9 @@ export function createFakeRedis(clock: () => number = Date.now): FakeRedis {
     set(key: string, value: string, options?: SetOptionsPort): boolean {
       purge(key);
       if (options?.nx && rawHas(key)) return false;
-      const keptExpiry = options?.keepTtl && !options.expiration ? expiresAt.get(key) : undefined;
       dropKey(key);
       strings.set(key, value);
-      const at = options?.expiration?.getTime() ?? keptExpiry;
+      const at = options?.expiration?.getTime();
       if (at !== undefined) expiresAt.set(key, at);
       bump(key);
       return true;
@@ -122,12 +121,6 @@ export function createFakeRedis(clock: () => number = Date.now): FakeRedis {
       if (!rawHas(key)) return;
       expiresAt.set(key, clock() + seconds * 1000);
       bump(key);
-    },
-    ttl(key: string): number | null {
-      purge(key);
-      const at = expiresAt.get(key);
-      if (!rawHas(key) || at === undefined) return null;
-      return Math.max(0, Math.ceil((at - clock()) / 1000));
     },
     hGet(key: string, field: string): string | undefined {
       purge(key);
@@ -307,9 +300,6 @@ export function createFakeRedis(clock: () => number = Date.now): FakeRedis {
     },
     async expire(key, seconds) {
       core.expire(key, seconds);
-    },
-    async ttl(key) {
-      return core.ttl(key);
     },
     async hGet(key, field) {
       return core.hGet(key, field);

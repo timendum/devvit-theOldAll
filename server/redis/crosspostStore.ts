@@ -27,8 +27,6 @@ export async function claim(
 
 /**
  * Writes the crosspost id with a fresh 90 day expiry, then adds the post to the live set.
- * Not KEEPTTL: `expireTime` on the Devvit runtime does not return an absolute future timestamp,
- * so re-deriving the expiry from it made the key expire immediately.
  */
 export async function setCrosspostId(
   postId: string,

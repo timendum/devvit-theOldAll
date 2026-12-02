@@ -23,16 +23,6 @@ describe("fakeRedis", () => {
     expect(await r.set("k", "c", { nx: true })).toBe(true);
   });
 
-  it("KEEPTTL keeps the remaining expiry", async () => {
-    const { r, advance } = setup();
-    await r.set("k", "a", { expiration: new Date(r.now() + 10_000) });
-    advance(4000);
-    await r.set("k", "b", { keepTtl: true });
-    expect(await r.ttl("k")).toBe(6);
-    advance(6000);
-    expect(await r.get("k")).toBeUndefined();
-  });
-
   it("exec aborts when a watched key changed", async () => {
     const { r } = setup();
     await r.set("k", "1");

@@ -31,6 +31,7 @@ export interface CrossposterDeps {
   /** Epoch milliseconds. */
   now: () => number;
   log: (event: string, data: Record<string, unknown>) => void;
+  debug: (event: string, data: Record<string, unknown>) => void;
 }
 
 function defaultDeps(): CrossposterDeps {
@@ -40,18 +41,18 @@ function defaultDeps(): CrossposterDeps {
     runRemover: (count) => runRemover(count),
     now: Date.now,
     log: (event, data) => console.log(event, JSON.stringify(data)),
+    debug: (event, data) => console.debug(event, JSON.stringify(data)),
   };
 }
 
-/** Debug: current state of a Crosspost_Key (value, remaining seconds, existence). */
+/** Debug: current state of a Crosspost_Key (value, existence). */
 async function describeKey(
   redis: RedisPort,
   postId: string,
-): Promise<{ value: string | undefined; ttl: number | null; exists: number }> {
+): Promise<{ value: string | undefined; exists: number }> {
   const key = crosspostKey(postId);
   return {
     value: await redis.get(key),
-    ttl: await redis.ttl(key),
     exists: await redis.exists(key),
   };
 }
@@ -66,7 +67,7 @@ async function dumpLiveSet(deps: CrossposterDeps): Promise<void> {
       ...(await describeKey(deps.redis, member)),
     });
   }
-  deps.log("dbg_live_set", { size: entries.length, entries });
+  deps.debug("dbg_live_set", { size: entries.length, entries });
 }
 /**
  * Reads only the top `count` Ranking_Index members and keeps the posts that may be
@@ -83,7 +84,7 @@ export async function selectEligible(
   const result: PostRecord[] = [];
   for (const { record } of entries) {
     const claimed = await crosspostStore.isClaimed(record.postId, deps.redis);
-    deps.log("dbg_candidate", { postId: record.postId, claimed });
+    deps.debug("dbg_candidate", { postId: record.postId, claimed });
     if (claimed) continue;
     const source = await getSource(record.subreddit, deps.redis);
     if (source === null || source.status === "disabled") continue;
@@ -106,7 +107,7 @@ export async function run(
   try {
     await dumpLiveSet(deps);
   } catch (error) {
-    deps.log("dbg_live_set_failed", { error: String(error) });
+    deps.debug("dbg_live_set_failed", { error: String(error) });
   }
   const candidates = await selectEligible(crosspostCount, deps);
   const summary: CrosspostRunSummary = { crossposted: 0, skipped: 0, failed: 0 };
@@ -169,13 +170,13 @@ export async function run(
       });
     }
     try {
-      deps.log("dbg_after_store", {
+      deps.debug("dbg_after_store", {
         postId: post.postId,
         crosspostId: outcome.crosspostId,
         ...(await describeKey(deps.redis, post.postId)),
       });
     } catch (error) {
-      deps.log("dbg_after_store_failed", { postId: post.postId, error: String(error) });
+      deps.debug("dbg_after_store_failed", { postId: post.postId, error: String(error) });
     }
     summary.crossposted += 1;
   }

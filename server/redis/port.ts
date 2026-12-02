@@ -15,12 +15,6 @@ export interface SetOptionsPort {
   nx?: boolean;
   /** Absolute expiry. */
   expiration?: Date;
-  /**
-   * Keep the key's existing TTL. KEEPTTL is not in the Devvit types, so the adapter
-   * emulates it (read `expireTime`, then set with that expiration). Not atomic outside
-   * watch/multi/exec: callers that need atomicity must watch the key.
-   */
-  keepTtl?: boolean;
 }
 
 export interface ZRangeByRankOptions {
@@ -64,8 +58,6 @@ export interface RedisPort {
   del(...keys: string[]): Promise<void>;
   exists(...keys: string[]): Promise<number>;
   expire(key: string, seconds: number): Promise<void>;
-  /** Remaining seconds, or `null` when the key is missing or has no expiry. Derived from `expireTime`. */
-  ttl(key: string): Promise<number | null>;
   hGet(key: string, field: string): Promise<string | undefined>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<number>;
   hLen(key: string): Promise<number>;
@@ -184,12 +176,10 @@ const sumBatches = async (
 export const devvitRedis: RedisPort = {
   get: (key) => redis.get(key),
   async set(key, value, options) {
-    let expiration = options?.expiration;
-    if (options?.keepTtl && !expiration) {
-      const at = await redis.expireTime(key);
-      if (at > 0) expiration = new Date(at * 1000);
-    }
-    const result = await redis.set(key, value, { nx: options?.nx, expiration });
+    const result = await redis.set(key, value, {
+      nx: options?.nx,
+      expiration: options?.expiration,
+    });
     return options?.nx ? wasSet(result) : true;
   },
   async del(...keys) {
@@ -197,11 +187,6 @@ export const devvitRedis: RedisPort = {
   },
   exists: (...keys) => redis.exists(...keys),
   expire: (key, seconds) => redis.expire(key, seconds),
-  async ttl(key) {
-    const at = await redis.expireTime(key);
-    if (at <= 0) return null;
-    return Math.max(0, at - Math.floor(Date.now() / 1000));
-  },
   hGet: (key, field) => redis.hGet(key, field),
   async hSet(key, fieldValues) {
     const batches = batchBySize(
