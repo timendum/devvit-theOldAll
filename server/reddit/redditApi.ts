@@ -155,6 +155,10 @@ export function isClearNotAccessible(err: unknown): boolean {
   return /\b(NOT_FOUND|PERMISSION_DENIED)\b|\b(404|403)\b/.test(messageOf(err));
 }
 
+/** True when Reddit rejects the crosspost because the source post is unusable (e.g. removed by a moderator). Permanent. */
+export function isInvalidCrosspostError(err: unknown): boolean {
+  return /\bINVALID_CROSSPOST_THING\b/.test(messageOf(err));
+}
 /** True for a rate-limit answer (HTTP 429 / gRPC RESOURCE_EXHAUSTED). */
 export function isRateLimitError(err: unknown): boolean {
   const e = asErrorLike(err);

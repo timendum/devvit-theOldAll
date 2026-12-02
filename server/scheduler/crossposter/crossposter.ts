@@ -1,6 +1,7 @@
 import { isAgeIneligible } from "../../ranking";
-import { crosspostTo, type PostId } from "../../reddit/redditApi";
+import { crosspostTo, isInvalidCrosspostError, type PostId } from "../../reddit/redditApi";
 import * as crosspostStore from "../../redis/crosspostStore";
+import { crosspostKey, crosspostLiveKey } from "../../redis/keys";
 import { devvitRedis, type RedisPort } from "../../redis/port";
 import * as rankingIndex from "../../redis/rankingIndex";
 import { getSource } from "../../redis/sourceList";
@@ -42,6 +43,31 @@ function defaultDeps(): CrossposterDeps {
   };
 }
 
+/** Debug: current state of a Crosspost_Key (value, remaining seconds, existence). */
+async function describeKey(
+  redis: RedisPort,
+  postId: string,
+): Promise<{ value: string | undefined; ttl: number | null; exists: number }> {
+  const key = crosspostKey(postId);
+  return {
+    value: await redis.get(key),
+    ttl: await redis.ttl(key),
+    exists: await redis.exists(key),
+  };
+}
+/** Debug: logs every Live_Crosspost_Set member with the state of its Crosspost_Key. */
+async function dumpLiveSet(deps: CrossposterDeps): Promise<void> {
+  const members = await deps.redis.zRangeByRank(crosspostLiveKey(), 0, -1);
+  const entries = [];
+  for (const { member, score } of members) {
+    entries.push({
+      postId: member,
+      crosspostTime: score,
+      ...(await describeKey(deps.redis, member)),
+    });
+  }
+  deps.log("dbg_live_set", { size: entries.length, entries });
+}
 /**
  * Reads only the top `count` Ranking_Index members and keeps the posts that may be
  * crossposted: Post_Record present, no Crosspost_Key, source listed and enabled, not Age_Ineligible.
@@ -56,7 +82,9 @@ export async function selectEligible(
   const entries = await rankingIndex.topRecords(deps.redis, count);
   const result: PostRecord[] = [];
   for (const { record } of entries) {
-    if (await crosspostStore.isClaimed(record.postId, deps.redis)) continue;
+    const claimed = await crosspostStore.isClaimed(record.postId, deps.redis);
+    deps.log("dbg_candidate", { postId: record.postId, claimed });
+    if (claimed) continue;
     const source = await getSource(record.subreddit, deps.redis);
     if (source === null || source.status === "disabled") continue;
     if (isAgeIneligible(record.createdAt, nowSeconds)) continue;
@@ -73,8 +101,13 @@ export async function run(
   crosspostCount: number,
   hostCommunity: string,
   overrides: Partial<CrossposterDeps> = {},
-): Promise<CrosspostRunSummary & RemoverSummary> {
+): Promise<CrosspostRunSummary & Omit<RemoverSummary, "failed"> & { removalFailed: number }> {
   const deps = { ...defaultDeps(), ...overrides };
+  try {
+    await dumpLiveSet(deps);
+  } catch (error) {
+    deps.log("dbg_live_set_failed", { error: String(error) });
+  }
   const candidates = await selectEligible(crosspostCount, deps);
   const summary: CrosspostRunSummary = { crossposted: 0, skipped: 0, failed: 0 };
 
@@ -107,6 +140,14 @@ export async function run(
       } catch (error) {
         deps.log("crosspost_release_failed", { postId: post.postId, error: String(error) });
       }
+      // Permanent error (source post removed): drop it so it is not retried every run.
+      if (!result.ok && isInvalidCrosspostError(result.error)) {
+        try {
+          await rankingIndex.removePost(deps.redis, post.postId);
+        } catch (error) {
+          deps.log("crosspost_unrank_failed", { postId: post.postId, error: String(error) });
+        }
+      }
       summary.failed += 1;
       continue;
     }
@@ -127,6 +168,15 @@ export async function run(
         error: String(error),
       });
     }
+    try {
+      deps.log("dbg_after_store", {
+        postId: post.postId,
+        crosspostId: outcome.crosspostId,
+        ...(await describeKey(deps.redis, post.postId)),
+      });
+    } catch (error) {
+      deps.log("dbg_after_store_failed", { postId: post.postId, error: String(error) });
+    }
     summary.crossposted += 1;
   }
 
@@ -136,6 +186,8 @@ export async function run(
   } catch (error) {
     deps.log("remover_failed", { error: String(error) });
   }
-  deps.log("crosspost_run", { ...summary, ...removerSummary });
-  return { ...summary, ...removerSummary };
+  const { failed: removalFailed, ...removed } = removerSummary;
+  const combined = { ...summary, ...removed, removalFailed };
+  deps.log("crosspost_run", combined);
+  return combined;
 }
