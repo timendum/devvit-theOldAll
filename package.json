@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild server/index.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/server/index.cjs",
+    "build": "esbuild server/index.ts --bundle --platform=node --format=cjs --target=node22 --minify --outfile=dist/server/index.cjs",
     "type-check": "tsc --noEmit",
     "test": "vitest --run",
     "format": "oxfmt server",
