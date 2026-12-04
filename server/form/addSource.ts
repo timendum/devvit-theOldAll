@@ -42,7 +42,7 @@ async function defaultSubredditExists(name: string): Promise<boolean> {
   }
 }
 
-/** Form submit handler. Fetches no posts (Requirement 1.21). */
+/** Form submit handler. Fetches no posts. */
 export async function handleFormSubmit(
   values: { subredditName?: unknown } | undefined,
   deps: FormSubmitDeps,

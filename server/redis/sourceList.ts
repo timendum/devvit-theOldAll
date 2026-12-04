@@ -7,7 +7,7 @@ import type { SourceStatus } from "../types";
 import { processingQueueKey, sourcesKey } from "./keys";
 import { devvitRedis, type RedisPort } from "./port";
 
-/** Defensive default for a missing or unparsable value (Requirement 2.6). */
+/** Defensive default for a missing or unparsable value. */
 export const DEFAULT_SOURCE_STATUS: SourceStatus = DEFAULT_STATUS;
 
 export type QueueEffect =

@@ -18,7 +18,7 @@ import { readSettings } from "../../settings/settings";
 import type { FetchRunSummary, PostRecord, UnitOfWorkResult } from "../../types";
 import { claimNext, markProcessed, syncWithSources } from "./processingQueue";
 
-/** Run_Budget + longest Unit_Of_Work + margin (Requirement 12.14): 220,000 ms. */
+/** Run_Budget + longest Unit_Of_Work + margin: 220,000 ms. */
 const FETCH_LOCK_TTL_MS = RUN_BUDGET_MS + MAX_UOW_DURATION_CAP_MS + LOCK_MARGIN_MS;
 
 const MAX_CONSECUTIVE_FAILURES = 5;
@@ -95,7 +95,7 @@ async function unitOfWork(name: string, postsPerSubreddit: number): Promise<Unit
   }
 }
 
-/** Scheduled fetch run (Requirements 3.1, 3.16, 3.17, 9.4, 9.6, 12.x). Never throws for unit failures. */
+/** Scheduled fetch run. Never throws for unit failures. */
 export async function runFetch(): Promise<FetchRunSummary> {
   const lockToken = await acquireOwned(redis, fetchLockKey(), FETCH_LOCK_TTL_MS);
   if (lockToken === null) {

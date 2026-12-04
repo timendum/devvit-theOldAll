@@ -9,8 +9,8 @@ export const DATA_RETENTION_SECONDS = 7776000; // 90 days
 export const RECENCY_EPOCH = 1795000000;
 export const RECENCY_DIVISOR = 45000;
 
-export const WIKI_PAGE_NAME = "crosspost-bot-sources";
-// VERIFY: size limit not confirmed by type definitions (see task 2.4)
+export const WIKI_PAGE_NAME = "crosspost-sources";
+// VERIFY: size limit not confirmed by type definitions
 export const WIKI_PAGE_SIZE_LIMIT_BYTES = 500000;
 
 export const SETTINGS_DEFAULTS = {

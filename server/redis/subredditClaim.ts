@@ -45,7 +45,7 @@ export interface SubredditClaimOptions {
   ttlMs?: number;
 }
 
-/** Per-Source_Subreddit claim held during a Unit_Of_Work or Menu_Action (Requirements 1.15, 12.7). */
+/** Per-Source_Subreddit claim held during a Unit_Of_Work or Menu_Action. */
 export function createSubredditClaim(redis: RedisPort, options: SubredditClaimOptions = {}) {
   const ttlMs = options.ttlMs ?? CLAIM_TTL_MS;
   return {

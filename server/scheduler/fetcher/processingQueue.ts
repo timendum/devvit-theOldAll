@@ -6,7 +6,7 @@ import { DEFAULT_SOURCE_STATUS, parseSourceStatus } from "../../sourceStatus";
 const PAGE_SIZE = 1000;
 
 /**
- * Repairs drift between `sources` and `queue:processing` (Requirement 2.10).
+ * Repairs drift between `sources` and `queue:processing`.
  * Adds missing enabled names at score 0 (existing scores unchanged) and removes
  * queue members that are disabled or absent, re-checking each with hGet first.
  */

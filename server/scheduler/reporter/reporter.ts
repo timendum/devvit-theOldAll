@@ -1,10 +1,5 @@
 import { WIKI_PAGE_NAME } from "../../constants";
-import {
-  detectWikiVersion,
-  wikiPageExists,
-  writeWikiPage,
-  type WikiVersion,
-} from "../../reddit/wikiApi";
+import { wikiPageExists, writeWikiPage } from "../../reddit/wikiApi";
 import { devvitRedis, type RedisPort } from "../../redis/port";
 import { listSources } from "../../redis/sourceList";
 import { createSubredditClaim } from "../../redis/subredditClaim";
@@ -18,13 +13,11 @@ export interface ReporterDeps {
   redis: RedisPort;
   listSources: (pageSize: number) => AsyncIterable<{ name: string; status: SourceStatus }>;
   isClaimed: (name: string) => Promise<boolean>;
-  detectWikiVersion: (subredditName: string) => Promise<WikiVersion>;
-  wikiPageExists: (subredditName: string, page: string, version: WikiVersion) => Promise<boolean>;
+  wikiPageExists: (subredditName: string, page: string) => Promise<boolean>;
   writeWikiPage: (
     subredditName: string,
     page: string,
     content: string,
-    version: WikiVersion,
     exists: boolean,
     reason?: string,
   ) => Promise<void>;
@@ -40,7 +33,6 @@ function defaultDeps(): ReporterDeps {
     redis,
     listSources: (pageSize) => listSources(pageSize, redis),
     isClaimed: claim.isClaimed,
-    detectWikiVersion,
     wikiPageExists,
     writeWikiPage,
     now: () => new Date(),
@@ -50,9 +42,8 @@ function defaultDeps(): ReporterDeps {
 }
 
 /**
- * Daily report (Requirements 10.2-10.4, 10.7-10.11, 10.16). Detects the wiki version once and uses
- * it for the existence check and the create/update. A write error is logged and not retried with
- * the other wiki version; the next scheduled run tries again.
+ * Daily report, written as HTML to the Wiki V2 page. A write error is logged and not retried;
+ * the next scheduled run tries again.
  */
 export async function run(
   hostCommunity: string,
@@ -60,29 +51,26 @@ export async function run(
 ): Promise<void> {
   const deps: ReporterDeps = { ...defaultDeps(), ...overrides };
 
-  const wikiVersion = await deps.detectWikiVersion(hostCommunity);
-
   const rows: RenderRowInput[] = [];
   for await (const { name, status } of deps.listSources(REPORT_PAGE_SIZE)) {
     const pending = await deps.isClaimed(name);
     rows.push(pending ? { name, status, displayStatus: "pending" } : { name, status });
   }
 
-  const { markdown, truncatedCount } = renderTable(rows, deps.now());
+  const { html, truncatedCount } = renderTable(rows, deps.now());
 
   try {
-    const exists = await deps.wikiPageExists(hostCommunity, WIKI_PAGE_NAME, wikiVersion);
+    const exists = await deps.wikiPageExists(hostCommunity, WIKI_PAGE_NAME);
     await deps.writeWikiPage(
       hostCommunity,
       WIKI_PAGE_NAME,
-      markdown,
-      wikiVersion,
+      html,
       exists,
       exists ? undefined : WRITE_REASON,
     );
-    deps.log("report_written", { wikiVersion, rowCount: rows.length, truncatedCount });
+    deps.log("report_written", { rowCount: rows.length, truncatedCount });
   } catch (error) {
     deps.logError("report_write_failed", error);
-    deps.log("report_write_failed", { wikiVersion, rowCount: rows.length, truncatedCount });
+    deps.log("report_write_failed", { rowCount: rows.length, truncatedCount });
   }
 }

@@ -1,20 +1,7 @@
 import { reddit } from "@devvit/web/server";
 
-// Confirmed in @devvit/reddit 0.15.6 types (RedditClient.d.ts, models/WikiPage.d.ts):
-// - reddit.isWikiV2Enabled(subredditName): Promise<boolean>
-// - reddit.getWikiPage(subreddit, page, { wikiVersion? }): Promise<WikiPage>
-// - reddit.createWikiPage({ subredditName, page, content, reason?, wikiVersion? })
-// - reddit.updateWikiPage({ subredditName, page, content, reason?, wikiVersion? })
-// - wikiVersion is 'v1' | 'v2' and defaults to 'v1'.
-// The types do not state a wiki page size limit; see WIKI_PAGE_SIZE_LIMIT_BYTES in constants.ts.
-
-export type WikiVersion = "v1" | "v2";
-
-/** Returns 'v2' when the subreddit supports Wiki V2, otherwise 'v1'. Call once per run. */
-export async function detectWikiVersion(subredditName: string): Promise<WikiVersion> {
-  const v2 = await reddit.isWikiV2Enabled(subredditName);
-  return v2 ? "v2" : "v1";
-}
+/** Only Wiki V2 is supported. It expects HTML content, not markdown. */
+const WIKI_VERSION = "v2" as const;
 
 // VERIFY: the types do not document the error thrown for a missing wiki page; 404 / NOT_FOUND assumed.
 function isMissingPageError(err: unknown): boolean {
@@ -25,14 +12,10 @@ function isMissingPageError(err: unknown): boolean {
   return /not[ _]?found|404|PAGE_NOT_CREATED/i.test(msg);
 }
 
-/** True when the page exists in the given wiki version; false only for a missing-page error. */
-export async function wikiPageExists(
-  subredditName: string,
-  page: string,
-  wikiVersion: WikiVersion,
-): Promise<boolean> {
+/** True when the page exists in Wiki V2; false only for a missing-page error. */
+export async function wikiPageExists(subredditName: string, page: string): Promise<boolean> {
   try {
-    await reddit.getWikiPage(subredditName, page, { wikiVersion });
+    await reddit.getWikiPage(subredditName, page, { wikiVersion: WIKI_VERSION });
     return true;
   } catch (err) {
     if (isMissingPageError(err)) return false;
@@ -40,12 +23,11 @@ export async function wikiPageExists(
   }
 }
 
-/** Creates the page when `exists` is false, otherwise updates it, in the same wiki version. */
+/** Creates the page when `exists` is false, otherwise updates it. `content` must be HTML. */
 export async function writeWikiPage(
   subredditName: string,
   page: string,
   content: string,
-  wikiVersion: WikiVersion,
   exists: boolean,
   reason?: string,
 ): Promise<void> {
@@ -53,7 +35,7 @@ export async function writeWikiPage(
     subredditName,
     page,
     content,
-    wikiVersion,
+    wikiVersion: WIKI_VERSION,
     ...(reason !== undefined ? { reason } : {}),
   };
   if (exists) {

@@ -34,7 +34,7 @@ export type SettingsReader = (name: SettingName) => Promise<unknown>;
 
 const devvitReader: SettingsReader = (name) => settings.get<number>(name);
 
-/** Reads the Settings at call time so changes apply on the next run (Requirement 7.8). */
+/** Reads the Settings at call time so changes apply on the next run. */
 export async function readSettings(read: SettingsReader = devvitReader): Promise<AppSettings> {
   const [crosspostCount, crosspostKeep, postsPerSubreddit, retentionLimit] = await Promise.all([
     read("crosspostCount"),
